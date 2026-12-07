@@ -1,113 +1,121 @@
-// P130 - Tour Package Cost Builder (simple version)
-// Concepts: Function Overloading, Operator Overloading,
-//           Classes & Objects, Constructors, Structures, Array of Objects
+// P130 - Tour Package Cost Builder 
 #include <iostream>
 #include <cstring>
 using namespace std;
 
-// ---------- Structures ----------
-struct Hotel {
-    char name[20];
-    int perNight;
-};
+struct Destination { char name[20]; int perDay; };
+struct Activity { char name[20]; int cost; };
 
-struct Activity {
-    char name[30];
-    int cost;
-};
-
-// ---------- Cost tables (array of structures) ----------
-Hotel hotels[3] = { {"Budget", 1500}, {"Standard", 3000}, {"Luxury", 8000} };
+Destination dests[5] = { {"Jaipur", 2000}, {"Goa", 3500}, {"Manali", 3000},
+                         {"Kerala", 3200}, {"Udaipur", 2500} };
 Activity acts[4] = { {"City Tour", 800}, {"Camel Safari", 1500},
                      {"Scuba Diving", 4000}, {"Houseboat", 5000} };
+const int HOTEL = 3000;   // hotel ka fixed rate per raat
 
-const int DAILY_COST = 2000;   // food + transport per day
-const float MARGIN = 0.10;     // agency margin 10%
-const float TAX = 0.05;        // GST 5%
-
-// ---------- Package class ----------
 class Package {
 public:
-    char destination[50];
-    int days;
-    int cost;                  // cost before margin and tax
+    char place[40];
+    int days, destCost, hotelCost, n;   // n = activities ki ginti
+    char actName[8][20];
+    int actCost[8];
 
-    // Constructor
-    Package() {
-        strcpy(destination, "None");
-        days = 0;
-        cost = 0;
+    Package() {                          // constructor
+        strcpy(place, "None");
+        days = destCost = hotelCost = n = 0;
     }
 
-    // Operator overloading: combine two packages
-    Package operator+(Package p) {
-        Package combo;
-        strcpy(combo.destination, destination);
-        strcat(combo.destination, " + ");
-        strcat(combo.destination, p.destination);
-        combo.days = days + p.days;
-        combo.cost = cost + p.cost;
-        return combo;
+    Package operator+(Package p) {       // operator overloading
+        Package c = *this;
+        strcat(c.place, " + ");
+        strcat(c.place, p.place);
+        c.days += p.days;
+        c.destCost += p.destCost;
+        c.hotelCost += p.hotelCost;
+        for (int i = 0; i < p.n; i++) {
+            strcpy(c.actName[c.n], p.actName[i]);
+            c.actCost[c.n++] = p.actCost[i];
+        }
+        return c;
     }
 
     void display() {
-        float margin = cost * MARGIN;
-        float tax = (cost + margin) * TAX;
-        float total = cost + margin + tax;
-
-        cout << "\n----- Package Summary -----\n";
-        cout << "Destination : " << destination << endl;
-        cout << "Days        : " << days << endl;
-        cout << "Base cost   : Rs. " << cost << endl;
-        cout << "Margin 10%  : Rs. " << margin << endl;
-        cout << "GST 5%      : Rs. " << tax << endl;
-        cout << "TOTAL       : Rs. " << total << endl;
+        int base = destCost + hotelCost;
+        cout << "\n===== " << place << " (" << days << " din) =====\n";
+        cout << "Ghoomne ka kharcha : Rs. " << destCost << endl;
+        cout << "Hotel (" << hotelCost / HOTEL << " raat x Rs. " << HOTEL
+             << ") : Rs. " << hotelCost << endl;
+        for (int i = 0; i < n; i++) {
+            cout << actName[i] << " : Rs. " << actCost[i] << endl;
+            base += actCost[i];
+        }
+        float margin = base * 0.10, gst = (base + margin) * 0.05;
+        cout << "--------------------------------\n";
+        cout << "Total          : Rs. " << base << endl;
+        cout << "Margin (10%)   : Rs. " << margin << endl;
+        cout << "GST (5%)       : Rs. " << gst << endl;
+        cout << "Aapko dena hoga: Rs. " << base + margin + gst << endl;
     }
 };
 
-// ---------- Function overloading: buildPackage ----------
-
-// 1) destination + days
-Package buildPackage(const char dest[], int days) {
+// Function overloading
+Package buildPackage(int d, int days) {
     Package p;
-    strcpy(p.destination, dest);
+    strcpy(p.place, dests[d].name);
     p.days = days;
-    p.cost = days * DAILY_COST;
+    p.destCost = dests[d].perDay * days;
+    p.hotelCost = HOTEL * (days - 1);
     return p;
 }
 
-// 2) destination + days + hotel (0=Budget, 1=Standard, 2=Luxury)
-Package buildPackage(const char dest[], int days, int hotel) {
-    Package p = buildPackage(dest, days);
-    p.cost = p.cost + hotels[hotel].perNight * (days - 1);
+Package buildPackage(int d, int days, int list[], int k) {
+    Package p = buildPackage(d, days);
+    for (int i = 0; i < k; i++) {
+        strcpy(p.actName[i], acts[list[i]].name);
+        p.actCost[i] = acts[list[i]].cost;
+    }
+    p.n = k;
     return p;
 }
 
-// 3) destination + days + hotel + activities
-Package buildPackage(const char dest[], int days, int hotel, int list[], int n) {
-    Package p = buildPackage(dest, days, hotel);
-    for (int i = 0; i < n; i++)
-        p.cost = p.cost + acts[list[i]].cost;
-    return p;
+Package takeInput() {
+    int d, days, k, list[4];
+    for (int i = 0; i < 5; i++)
+        cout << i + 1 << ". " << dests[i].name << " (Rs. " << dests[i].perDay << " per din)\n";
+    do { cout << "Kahan jana hai (1-5)? "; cin >> d; } while (d < 1 || d > 5);
+    do { cout << "Kitne din ke liye? "; cin >> days; } while (days < 1);
+
+    cout << "\nHotel ka rate fixed hai: Rs. " << HOTEL << " per raat\n";
+    for (int i = 0; i < 4; i++)
+        cout << i + 1 << ". " << acts[i].name << " (Rs. " << acts[i].cost << ")\n";
+    do { cout << "Kitni activities leni hain (0-4)? "; cin >> k; } while (k < 0 || k > 4);
+    for (int i = 0; i < k; i++) {
+        do { cout << "Activity number: "; cin >> list[i]; } while (list[i] < 1 || list[i] > 4);
+        list[i]--;
+    }
+
+    if (k == 0) return buildPackage(d - 1, days);
+    return buildPackage(d - 1, days, list, k);
 }
 
-// ---------- main ----------
 int main() {
-    Package quotes[3];   // array of objects
+    Package q[2];                        // array of objects
+    int count = 1, more;
 
-    quotes[0] = buildPackage("Jaipur", 3);
-    quotes[1] = buildPackage("Goa", 4, 1);
+    q[0] = takeInput();
+    cout << "\nCombo ke liye ek aur package jodna hai? (1 = Haan, 0 = Nahi): ";
+    cin >> more;
+    if (more == 1) {
+        q[1] = takeInput();
+        count = 2;
+    }
 
-    int chosen[2] = { 0, 3 };   // City Tour, Houseboat
-    quotes[2] = buildPackage("Kerala", 5, 2, chosen, 2);
+    for (int i = 0; i < count; i++)
+        q[i].display();
 
-    for (int i = 0; i < 3; i++)
-        quotes[i].display();
-
-    Package combo = quotes[1] + quotes[2];   // operator +
-    cout << "\n===== COMBO PACKAGE =====";
-    combo.display();
-
+    if (count == 2) {
+        Package combo = q[0] + q[1];
+        cout << "\n****** COMBO PACKAGE ******";
+        combo.display();
+    }
     return 0;
 }
-
